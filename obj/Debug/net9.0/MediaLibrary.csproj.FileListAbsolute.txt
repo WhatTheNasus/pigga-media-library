@@ -1,0 +1,4 @@
+/Users/fejesn/Documents/Programming/OOP/MediaLibrary/obj/Debug/net9.0/MediaLibrary.GeneratedMSBuildEditorConfig.editorconfig
+/Users/fejesn/Documents/Programming/OOP/MediaLibrary/obj/Debug/net9.0/MediaLibrary.AssemblyInfoInputs.cache
+/Users/fejesn/Documents/Programming/OOP/MediaLibrary/obj/Debug/net9.0/MediaLibrary.AssemblyInfo.cs
+/Users/fejesn/Documents/Programming/OOP/MediaLibrary/obj/Debug/net9.0/MediaLibrary.csproj.CoreCompileInputs.cache
