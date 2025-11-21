@@ -136,11 +136,10 @@ public class MenuSystem
             case 6: ListMediaByType<App>(); break;
             case 7: ListMediaByType<Podcast>(); break;
             case 8: ListMediaByType<Image>(); break;
-            case 9: RateMedia(); break;
             case 9: BorrowMedia(); break;
             case 10: ReturnMedia(); break;
             case 11: RateMedia(); break;
-           case 0: Environment.Exit(0); break;
+            case 0: Environment.Exit(0); break;
         }
     }
 
@@ -156,7 +155,7 @@ public class MenuSystem
         switch (choice)
         {
             case 1: ListAllMedia(); break;
-            case 2: Console.WriteLine("Add media functionality not fully implemented"); break;
+            case 2: AddMedia(); break;
             case 3: RemoveMedia(); break;
             case 0: Environment.Exit(0); break;
         }
@@ -176,7 +175,7 @@ public class MenuSystem
         switch (choice)
         {
             case 1: ListAllMedia(); break;
-            case 2: Console.WriteLine("Add media functionality not fully implemented"); break;
+            case 2: AddMedia(); break;
             case 3: RemoveMedia(); break;
             case 4: ListAllUsers(); break;
             case 5: RemoveUser(); break;
@@ -308,6 +307,145 @@ public class MenuSystem
             library.RemoveMedia(items[choice - 1]);
             Console.WriteLine("Media removed successfully!");
         }
+    }
+
+    private void AddMedia()
+    {
+        Console.WriteLine("\n=== Add Media ===");
+        Console.WriteLine("Select media type:");
+        Console.WriteLine("1. E-Book");
+        Console.WriteLine("2. Movie");
+        Console.WriteLine("3. Song");
+        Console.WriteLine("4. Video Game");
+        Console.WriteLine("5. App");
+        Console.WriteLine("6. Podcast");
+        Console.WriteLine("7. Image");
+        Console.WriteLine("0. Cancel");
+
+        int choice = InputValidator.GetIntInput("Enter choice: ", 0, 7);
+        if (choice == 0) return;
+
+        try
+        {
+            Media? media = choice switch
+            {
+                1 => CreateEBook(),
+                2 => CreateMovie(),
+                3 => CreateSong(),
+                4 => CreateVideoGame(),
+                5 => CreateApp(),
+                6 => CreatePodcast(),
+                7 => CreateImage(),
+                _ => null
+            };
+
+            if (media != null)
+            {
+                library.AddMedia(media);
+                Console.WriteLine($"Successfully added: {media.Title}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error adding media: {ex.Message}");
+        }
+    }
+
+    private EBook CreateEBook()
+    {
+        Console.WriteLine("\n--- Add E-Book ---");
+        var title = InputValidator.GetStringInput("Title: ");
+        var author = InputValidator.GetStringInput("Author: ");
+        var genre = InputValidator.GetStringInput("Genre: ");
+        var year = InputValidator.GetIntInput("Year: ", 1000, 2100);
+        var isbn = InputValidator.GetStringInput("ISBN: ");
+        var language = InputValidator.GetStringInput("Language: ");
+        var pages = InputValidator.GetIntInput("Pages: ", 1, 10000);
+
+        return new EBook(title, author, genre, year, isbn, language, pages);
+    }
+
+    private Movie CreateMovie()
+    {
+        Console.WriteLine("\n--- Add Movie ---");
+        var title = InputValidator.GetStringInput("Title: ");
+        var director = InputValidator.GetStringInput("Director: ");
+        var genre = InputValidator.GetStringInput("Genre: ");
+        var year = InputValidator.GetIntInput("Year: ", 1888, 2100);
+        var language = InputValidator.GetStringInput("Language: ");
+        var duration = InputValidator.GetIntInput("Duration (minutes): ", 1, 1000);
+
+        return new Movie(title, director, genre, year, language, duration);
+    }
+
+    private Song CreateSong()
+    {
+        Console.WriteLine("\n--- Add Song ---");
+        var title = InputValidator.GetStringInput("Title: ");
+        var singer = InputValidator.GetStringInput("Singer/Artist: ");
+        var composer = InputValidator.GetStringInput("Composer: ");
+        var genre = InputValidator.GetStringInput("Genre: ");
+        var year = InputValidator.GetIntInput("Year: ", 1900, 2100);
+        var language = InputValidator.GetStringInput("Language: ");
+        var duration = InputValidator.GetIntInput("Duration (seconds): ", 1, 10000);
+        var fileType = InputValidator.GetStringInput("File Type (MP3/FLAC/WAV): ");
+
+        return new Song(title, singer, composer, genre, year, language, duration, fileType);
+    }
+
+    private VideoGame CreateVideoGame()
+    {
+        Console.WriteLine("\n--- Add Video Game ---");
+        var title = InputValidator.GetStringInput("Title: ");
+        var genre = InputValidator.GetStringInput("Genre: ");
+        var year = InputValidator.GetIntInput("Year: ", 1970, 2100);
+        var publisher = InputValidator.GetStringInput("Publisher: ");
+        var platform = InputValidator.GetStringInput("Platform (PC/PS5/Xbox/Switch): ");
+
+        return new VideoGame(title, genre, year, publisher, platform);
+    }
+
+    private App CreateApp()
+    {
+        Console.WriteLine("\n--- Add App ---");
+        var title = InputValidator.GetStringInput("Title: ");
+        var genre = InputValidator.GetStringInput("Category: ");
+        var year = InputValidator.GetIntInput("Year: ", 2000, 2100);
+        var publisher = InputValidator.GetStringInput("Publisher: ");
+        var platform = InputValidator.GetStringInput("Platform (Windows/MacOS/Linux/iOS/Android): ");
+        var version = InputValidator.GetStringInput("Version: ");
+        var fileSize = InputValidator.GetDoubleInput("File Size (MB): ", 0.1, 100000);
+
+        return new App(title, genre, year, publisher, platform, version, fileSize);
+    }
+
+    private Podcast CreatePodcast()
+    {
+        Console.WriteLine("\n--- Add Podcast ---");
+        var title = InputValidator.GetStringInput("Title: ");
+        var genre = InputValidator.GetStringInput("Genre: ");
+        var year = InputValidator.GetIntInput("Year: ", 2000, 2100);
+        var language = InputValidator.GetStringInput("Language: ");
+        var host = InputValidator.GetStringInput("Host: ");
+        var guest = InputValidator.GetStringInput("Guest (or press Enter for none): ");
+        if (string.IsNullOrWhiteSpace(guest)) guest = "None";
+        var episode = InputValidator.GetIntInput("Episode Number: ", 1, 10000);
+
+        return new Podcast(title, genre, year, language, host, guest, episode);
+    }
+
+    private Image CreateImage()
+    {
+        Console.WriteLine("\n--- Add Image ---");
+        var title = InputValidator.GetStringInput("Title: ");
+        var genre = InputValidator.GetStringInput("Category: ");
+        var year = InputValidator.GetIntInput("Year: ", 1800, 2100);
+        var resolution = InputValidator.GetStringInput("Resolution (e.g., 1920x1080): ");
+        var fileFormat = InputValidator.GetStringInput("File Format (JPG/PNG/RAW): ");
+        var dateTaken = InputValidator.GetStringInput("Date Taken (YYYY-MM-DD): ");
+        var fileSize = InputValidator.GetDoubleInput("File Size (MB): ", 0.1, 10000);
+
+        return new Image(title, genre, year, resolution, fileFormat, dateTaken, fileSize);
     }
 
     private void ListAllUsers()

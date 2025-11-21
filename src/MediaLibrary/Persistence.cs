@@ -72,11 +72,11 @@ public class DatabaseManager
 
         var command = connection.CreateCommand();
         command.CommandText = @"
-            INSERT INTO Media (MediaType, Title, Genre, Year, Ratings, 
+            INSERT INTO Media (MediaType, Title, Genre, Year, Ratings, IsBorrowed, BorrowedBy,
                 Author, Director, Singer, Composer, Publisher, Host, Guest,
                 Language, ISBN, Pages, Duration, FileType, Platform, Version,
                 FileSize, Resolution, FileFormat, DateTaken, Episode)
-            VALUES (@type, @title, @genre, @year, @ratings,
+            VALUES (@type, @title, @genre, @year, @ratings, @isBorrowed, @borrowedBy,
                 @author, @director, @singer, @composer, @publisher, @host, @guest,
                 @language, @isbn, @pages, @duration, @fileType, @platform, @version,
                 @fileSize, @resolution, @fileFormat, @dateTaken, @episode)
@@ -87,6 +87,8 @@ public class DatabaseManager
         command.Parameters.AddWithValue("@genre", media.Genre ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@year", media.Year);
         command.Parameters.AddWithValue("@ratings", ratingsJson);
+        command.Parameters.AddWithValue("@isBorrowed", media.IsBorrowed ? 1 : 0);
+        command.Parameters.AddWithValue("@borrowedBy", media.BorrowedBy ?? (object)DBNull.Value);
 
         command.Parameters.AddWithValue("@author", media is EBook eb ? eb.Author : DBNull.Value);
         command.Parameters.AddWithValue("@director", media is Movie mv ? mv.Director : DBNull.Value);
@@ -102,7 +104,7 @@ public class DatabaseManager
         command.Parameters.AddWithValue("@fileType", media is Song sg5 ? sg5.FileType : DBNull.Value);
         command.Parameters.AddWithValue("@platform", media is VideoGame vg2 ? vg2.Platform : media is App ap2 ? ap2.Platform : DBNull.Value);
         command.Parameters.AddWithValue("@version", media is App ap3 ? ap3.Version : DBNull.Value);
-        command.Parameters.AddWithValue("@fileSize", media is App ap4 ? ap4.FileSize : DBNull.Value);
+        command.Parameters.AddWithValue("@fileSize", media is App ap4 ? ap4.FileSize : media is Image img4 ? img4.FileSize : DBNull.Value);
         command.Parameters.AddWithValue("@resolution", media is Image img ? img.Resolution : DBNull.Value);
         command.Parameters.AddWithValue("@fileFormat", media is Image img2 ? img2.FileFormat : DBNull.Value);
         command.Parameters.AddWithValue("@dateTaken", media is Image img3 ? img3.DateTaken : DBNull.Value);
@@ -191,17 +193,24 @@ public class DatabaseManager
                     year,
                     reader.GetString(reader.GetOrdinal("Resolution")),
                     reader.GetString(reader.GetOrdinal("FileFormat")),
-                    reader.IsDBNull(reader.GetOrdinal("DateTaken")) ? "" : reader.GetString(reader.GetOrdinal("DateTaken"))
+                    reader.IsDBNull(reader.GetOrdinal("DateTaken")) ? "" : reader.GetString(reader.GetOrdinal("DateTaken")),
+                    reader.IsDBNull(reader.GetOrdinal("FileSize")) ? 0.0 : reader.GetDouble(reader.GetOrdinal("FileSize"))
                 ),
                 _ => null
             };
 
             if (media != null)
             {
+                media.IsBorrowed = reader.GetInt32(reader.GetOrdinal("IsBorrowed")) == 1;
+                media.BorrowedBy = reader.IsDBNull(reader.GetOrdinal("BorrowedBy")) 
+                    ? null 
+                    : reader.GetString(reader.GetOrdinal("BorrowedBy"));
+                
                 foreach (var rating in ratings)
                 {
-                    media.AddRating(rating);
+                    media.GetRatings().Add(rating);
                 }
+                
                 mediaList.Add(media);
             }
         }
@@ -229,6 +238,20 @@ public class DatabaseManager
         var command = connection.CreateCommand();
         command.CommandText = "UPDATE Media SET Ratings = @ratings WHERE Title = @title";
         command.Parameters.AddWithValue("@ratings", ratingsJson);
+        command.Parameters.AddWithValue("@title", title);
+        command.ExecuteNonQuery();
+    }
+
+
+    public void UpdateMediaBorrowStatus(string title, bool isBorrowed, string? borrowedBy)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+
+        var command = connection.CreateCommand();
+        command.CommandText = "UPDATE Media SET IsBorrowed = @isBorrowed, BorrowedBy = @borrowedBy WHERE Title = @title";
+        command.Parameters.AddWithValue("@isBorrowed", isBorrowed ? 1 : 0);
+        command.Parameters.AddWithValue("@borrowedBy", borrowedBy ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@title", title);
         command.ExecuteNonQuery();
     }
@@ -329,11 +352,25 @@ public class CsvDataLoader
     public List<Media> LoadMedia(string filePath)
     {
         var mediaList = new List<Media>();
+        
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"CSV file not found: {filePath}");
+            return mediaList;
+        }
+        
         var lines = File.ReadAllLines(filePath);
 
         for (int i = 1; i < lines.Length; i++)
         {
             var fields = lines[i].Split(',');
+            
+            if (fields.Length < 23)
+            {
+                Console.WriteLine($"Skipping line {i}: insufficient fields");
+                continue;
+            }
+            
             var type = fields[0];
 
             try
@@ -365,47 +402,39 @@ public class CsvDataLoader
                     
                     "Image" => new Image(
                         fields[1], fields[4], ParseInt(fields[5]), 
-                        fields[17], fields[18], fields[19]),
+                        fields[17], fields[18], fields[19], ParseDouble(fields[16])),  // Added FileSize from field 16
                     
                     _ => null
                 };
 
                 if (media != null)
+                {
                     mediaList.Add(media);
+                    Console.WriteLine($"Loaded {type}: {media.Title}");  // Debug output
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error parsing line {i}: {ex.Message}");
+                Console.WriteLine($"Error parsing line {i} ({type}): {ex.Message}");
             }
         }
 
+        Console.WriteLine($"Total loaded: {mediaList.Count} items");
         return mediaList;
     }
 
     private int ParseInt(string value)
     {
+        if (string.IsNullOrWhiteSpace(value))
+            return 0;
         return int.TryParse(value, out int result) ? result : 0;
     }
 
     private double ParseDouble(string value)
     {
+        if (string.IsNullOrWhiteSpace(value))
+            return 0.0;
         return double.TryParse(value, out double result) ? result : 0.0;
     }
 
-    public void UpdateMediaBorrowStatus(string title, bool isBorrowed, string? borrowedBy)
-    {
-        using var connection = new SqliteConnection(connectionString);
-        connection.Open();
-
-        var command = connection.CreateCommand();
-        command.CommandText = @"
-            UPDATE Media 
-            SET IsBorrowed = @isBorrowed, BorrowedBy = @borrowedBy 
-            WHERE Title = @title
-        ";
-        command.Parameters.AddWithValue("@isBorrowed", isBorrowed ? 1 : 0);
-        command.Parameters.AddWithValue("@borrowedBy", borrowedBy ?? (object)DBNull.Value);
-        command.Parameters.AddWithValue("@title", title);
-        command.ExecuteNonQuery();
-    }
 }

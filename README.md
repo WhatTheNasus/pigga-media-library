@@ -266,12 +266,7 @@ dotnet run
 
 
 ### First Time Setup
-On first run, choose option 2 to import from CSV:
-
-=== Database Loading ===
-	1.	Load from database
-	2.	Import from CSV (clears database)
-		2
+On first run, choose option 2 to import from CSV.
 
 ## 💻 Usage
 

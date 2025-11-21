@@ -14,7 +14,7 @@ public interface IPlayable
 public interface IRatable
 {
     double AverageRating { get; }
-    void AddRating(double rating);
+    void AddRating(double rating, string userName);
     List<double> GetRatings();
 }
 

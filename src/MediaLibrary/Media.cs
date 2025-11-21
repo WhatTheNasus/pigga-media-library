@@ -35,7 +35,7 @@ public abstract class Media : IRatable
 
     public List<double> GetRatings()
     {
-        return new List<double>(ratings);
+        return ratings;
     }
 
     public abstract void DisplayDetails();
